@@ -1,6 +1,17 @@
 RETRY = '<a class="btn primary" href="javascript:location.reload()">Try again</a>'
 HOME = '<a class="btn primary" href="https://wikioasis.org/">Go home</a>'
 STATUS = '<a class="btn" href="https://status.wikioasis.org/">Status</a>'
+FONTS_URL = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Mozilla+Headline:wght@500;600;700&display=swap'
+FONTS = '<link href="%s" rel="stylesheet">' % FONTS_URL
+# Added from script so the stylesheet never holds up first paint or the challenge.
+ASYNC_FONTS = """<script>
+(function () {
+  var link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '%s';
+  document.head.appendChild(link);
+})();
+</script>""" % FONTS_URL
 DISCORD = '<a class="btn" href="https://discord.gg/GrrTcsVC2x">Discord</a>'
 CONTACT = '<a class="btn" href="mailto:tech@wikioasis.org">Contact us</a>'
 REPORT = '<a class="btn" href="https://wikioasis.atlassian.net/jira/core/form/009f9508-56d7-43f9-bb55-25aa555b3192" target="_blank" rel="noopener">Report frequent challenges</a>'
@@ -17,6 +28,7 @@ def haproxy(code, reason, description, actions, headers=None):
         'headers': headers or {},
         'body': '',
         'script': '',
+        'fonts': FONTS,
     }
 
 
@@ -38,7 +50,7 @@ HAPROXY = [
 ]
 
 
-def cloudflare(path, code, reason, description, actions, body, script=''):
+def cloudflare(path, code, reason, description, actions, body, script='', fonts=FONTS):
     return {
         'path': path,
         'code': code,
@@ -48,6 +60,7 @@ def cloudflare(path, code, reason, description, actions, body, script=''):
         'actions': actions,
         'body': body,
         'script': script,
+        'fonts': fonts,
     }
 
 
@@ -56,35 +69,33 @@ def box(content):
 
 
 CHALLENGE_BODY = """  <p class="ray-id">Ray ID: ::RAY_ID::</p>
-  <div class="cf-error-wrap">
+  <div class="cf-error-wrap challenge-wrap">
+    <div class="cf-error-box" id="challenge-box">::CAPTCHA_BOX::</div>
     <div class="challenge-spinner-row" id="challenge-spinner-row">
       <div class="challenge-spinner"></div>
       <span>Loading security check…</span>
     </div>
-    <div class="cf-error-box" id="challenge-box">::CAPTCHA_BOX::</div>
   </div>"""
 
 CHALLENGE_SCRIPT = """<script>
 (function () {
   var box = document.getElementById('challenge-box');
   var row = document.getElementById('challenge-spinner-row');
-  function reveal() {
-    box.classList.add('visible');
-    row.classList.add('hidden');
-    setTimeout(function () { row.remove(); }, 300);
+  var observer, timeout;
+  function done() {
+    if (observer) observer.disconnect();
+    clearTimeout(timeout);
+    row.remove();
   }
-  var observer = new MutationObserver(function () {
-    if (box.querySelector('iframe')) {
-      reveal();
-      observer.disconnect();
-    }
-  });
-  observer.observe(box, { childList: true, subtree: true });
-  setTimeout(function () {
-    if (box.classList.contains('visible')) return;
-    reveal();
-    observer.disconnect();
-  }, 4000);
+  // Watch the box's height: the widget's iframe sits in a closed shadow root,
+  // so it can't be found with querySelector. 60px is about the widget's height.
+  if (window.ResizeObserver) {
+    observer = new ResizeObserver(function () {
+      if (box.offsetHeight >= 60) done();
+    });
+    observer.observe(box);
+  }
+  timeout = setTimeout(done, 4000);
 })();
 </script>"""
 
@@ -100,5 +111,5 @@ CLOUDFLARE = [
                DISCORD + CONTACT, box('Ray ID: ::RAY_ID::')),
     cloudflare('cf/challenge.html', 'Checkpoint', 'Security Checkpoint',
                'Just double checking that you are a human, please wait.',
-               DISCORD + STATUS + REPORT, CHALLENGE_BODY, CHALLENGE_SCRIPT),
+               DISCORD + STATUS + REPORT, CHALLENGE_BODY, CHALLENGE_SCRIPT, ASYNC_FONTS),
 ]
