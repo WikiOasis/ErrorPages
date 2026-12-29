@@ -129,11 +129,11 @@ h1 {
 
 .ray-id { font-size: 12px; color: rgba(255, 255, 255, 0.35); margin-top: 10px; }
 
-.challenge-spinner-row { display: flex; align-items: center; gap: 10px; color: rgba(255, 255, 255, 0.5); font-size: 13px; transition: opacity 0.3s ease; }
-.challenge-spinner-row.hidden { opacity: 0; pointer-events: none; }
+.challenge-spinner-row { display: flex; align-items: center; gap: 10px; color: rgba(255, 255, 255, 0.5); font-size: 13px; }
 .challenge-spinner { width: 18px; height: 18px; border: 2px solid rgba(255, 255, 255, 0.15); border-top-color: rgba(111, 197, 241, 0.9); border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
-#challenge-box { opacity: 0; max-height: 0; overflow: hidden; transition: opacity 0.3s ease; }
-#challenge-box.visible { opacity: 1; max-height: 600px; }
+.challenge-wrap { min-height: 128px; }
+#challenge-box { padding-top: 0; padding-bottom: 0; }
+#challenge-box + .challenge-spinner-row { margin-top: 8px; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -235,7 +235,7 @@ h1 {
         grid[row][col] = rand() < keep;
       }
     }
-    // drop tiles not connected towards the corner, so nothing floats alone
+
     for (row = rows - 1; row >= 0; row--) {
       for (col = cols - 1; col >= 0; col--) {
         if (!grid[row][col] || (row === rows - 1 && col === cols - 1)) continue;
